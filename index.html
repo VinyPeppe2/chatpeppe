@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Inteligente Plus - Definitivo (v2)</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/compromise@14.14.4/builds/compromise.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjs@14.8.2/dist/math.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.1.0/dist/fuse.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --secondary: #8b5cf6;
+            --bg-main: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-chat: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --border: #475569;
+            --user-msg: #2563eb;
+            --ai-msg: #374151;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.2em;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .new-chat-btn {
+            margin-top: 15px;
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .feature-toggles {
+            padding: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .feature-toggles h3 {
+            font-size: 0.9em;
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 0.85em;
+        }
+
+        .toggle-switch {
+            width: 40px;
+            height: 22px;
+            background: var(--border);
+            border-radius: 11px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: var(--success);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(18px);
+        }
+
+        .voice-controls {
+            padding: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .voice-controls h3 {
+            font-size: 0.9em;
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+        }
+
+        .voice-control-item {
+            margin-bottom: 15px;
+        }
+
+        .voice-control-item label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .voice-control-item input[type="range"] {
+            width: 100%;
+            height: 5px;
+            -webkit-appearance: none;
+            background: var(--border);
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .voice-control-item input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+        }
+
+        .voice-control-item input[type="range"]::-moz-range-thumb {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: none;
+        }
+
+        .voice-selector {
+            padding: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .voice-selector h3 {
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+
+        .voice-selector select {
+            width: 100%;
+            padding: 8px;
+            background: var(--bg-chat);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.85em;
+            cursor: pointer;
+        }
+
+        .chat-history {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .history-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: var(--bg-chat);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 0.9em;
+        }
+
+        .history-item:hover {
+            background: var(--border);
+        }
+
+        .history-item.active {
+            background: var(--primary);
+        }
+
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-main);
+        }
+
+        .chat-header {
+            padding: 20px 30px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header h1 {
+            font-size: 1.4em;
+            font-weight: 600;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            padding: 8px 12px;
+            background: var(--bg-chat);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.1em;
+        }
+
+        .icon-btn:hover {
+            background: var(--border);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn.active {
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            flex-shrink: 0;
+        }
+
+        .user-avatar {
+            background: var(--user-msg);
+        }
+
+        .ai-avatar {
+            background: var(--secondary);
+        }
+
+        .message-content {
+            flex: 1;
+            max-width: 700px;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .message-author {
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .message-time {
+            font-size: 0.75em;
+            color: var(--text-secondary);
+        }
+
+        .message-text {
+            background: var(--bg-secondary);
+            padding: 15px 18px;
+            border-radius: 12px;
+            line-height: 1.6;
+            color: var(--text-primary);
+        }
+
+        .message.user .message-text {
+            background: var(--user-msg);
+        }
+
+        .message-text strong {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .action-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: var(--accent);
+            border-radius: 12px;
+            font-size: 0.75em;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        .simulation-warning {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--warning);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+            font-size: 0.85em;
+            color: var(--warning);
+        }
+
+        .reminder-box {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        .reminder-box h4 {
+            color: var(--success);
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .reminder-item {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+        }
+
+        .reminder-item:last-child {
+            border-bottom: none;
+        }
+
+        .reminder-date {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 5px;
+            padding: 15px 18px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .input-area {
+            padding: 20px 30px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            background: var(--bg-chat);
+            padding: 12px;
+            border-radius: 12px;
+            border: 2px solid transparent;
+            transition: border-color 0.2s;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--primary);
+        }
+
+        .voice-btn {
+            padding: 10px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.3em;
+            transition: all 0.2s;
+            border-radius: 6px;
+        }
+
+        .voice-btn:hover {
+            background: var(--border);
+            color: var(--text-primary);
+        }
+
+        .voice-btn.listening {
+            color: var(--success);
+            animation: pulse 1s infinite;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1em;
+            outline: none;
+            resize: none;
+            max-height: 150px;
+            line-height: 1.5;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            padding: 10px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            align-self: flex-end;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 10px;
+            padding: 0 30px 20px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .suggestions::-webkit-scrollbar {
+            display: none;
+        }
+
+        .suggestion-chip {
+            padding: 8px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            font-size: 0.85em;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .suggestion-chip:hover {
+            background: var(--bg-chat);
+            border-color: var(--primary);
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .welcome-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .welcome-title {
+            font-size: 2em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .welcome-subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+            max-width: 900px;
+        }
+
+        .feature-card {
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .feature-card h3 {
+            font-size: 1em;
+            margin-bottom: 8px;
+            color: var(--accent);
+        }
+
+        .feature-card p {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                height: 100vh;
+                z-index: 1000;
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .messages-container {
+                padding: 20px 15px;
+            }
+
+            .input-area {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>💬 Conversas</h2>
+                <button class="new-chat-btn" id="newChatBtn">+ Nova Conversa</button>
+            </div>
+
+            <div class="feature-toggles">
+                <h3>Configurações</h3>
+                <div class="toggle-item">
+                    <span>🎤 Voz Ativa</span>
+                    <div class="toggle-switch" id="voiceToggle"></div>
+                </div>
+                <div class="toggle-item">
+                    <span>🔊 Resposta por Voz</span>
+                    <div class="toggle-switch active" id="speakToggle"></div>
+                </div>
+                <div class="toggle-item">
+                    <span>🧠 Modo Contextual</span>
+                    <div class="toggle-switch active" id="contextToggle"></div>
+                </div>
+            </div>
+            
+            <div class="voice-controls">
+                <h3>Ajustes de Voz</h3>
+                <div class="voice-control-item">
+                    <label>Velocidade (<span id="rateValue">1.0</span>x)</label>
+                    <input type="range" id="speechRateRange" min="0.5" max="2.0" step="0.1" value="1.0">
+                </div>
+                <div class="voice-control-item">
+                    <label>Tom (<span id="pitchValue">1.0</span>x)</label>
+                    <input type="range" id="speechPitchRange" min="0.5" max="2.0" step="0.1" value="1.0">
+                </div>
+            </div>
+
+            <div class="voice-selector">
+                <h3>Voz do Sistema</h3>
+                <select id="voiceSelect">
+                    <option value="">Padrão do Sistema</option>
+                </select>
+            </div>
+
+            <div class="chat-history" id="chatHistory"></div>
+        </aside>
+
+        <main class="main-chat">
+            <header class="chat-header">
+                <h1>Chat Inteligente Plus</h1>
+                <div class="header-controls">
+                    <button class="icon-btn" id="menuBtn" title="Menu">☰</button>
+                    <button class="icon-btn" id="voiceBtn" title="Ativar Voz">🎤</button>
+                    <button class="icon-btn" id="clearBtn" title="Limpar conversa">🗑️</button>
+                </div>
+            </header>
+
+            <div class="messages-container" id="messagesContainer">
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="welcome-icon">🤖</div>
+                    <h2 class="welcome-title">Chat Inteligente Plus</h2>
+                    <p class="welcome-subtitle">Assistente completo com voz, cálculos, lembretes agendados e mais</p>
+                    
+                    <div class="feature-grid">
+                        <div class="feature-card">
+                            <h3>🔄 Persistência Total</h3>
+                            <p>Salva conversas, lembretes e configurações via IndexedDB</p>
+                        </div>
+                        <div class="feature-card">
+                            <h3>⏰ Lembretes Recorrentes</h3>
+                            <p>Agenda alertas diários e semanais</p>
+                        </div>
+                        <div class="feature-card">
+                            <h3>🧠 NLP Avançado</h3>
+                            <p>Interpreta datas complexas como "próxima sexta-feira"</p>
+                        </div>
+                        <div class="feature-card">
+                            <h3>🧮 Cálculos Precisos</h3>
+                            <p>Matemática e conversões</p>
+                        </div>
+                        <div class="feature-card">
+                            <h3>🌐 Navegação Web</h3>
+                            <p>Abra sites e busque informações</p>
+                        </div>
+                        <div class="feature-card">
+                            <h3>🔊 Resposta Falada</h3>
+                            <p>Vozes e parâmetros de fala ajustáveis</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="message-avatar ai-avatar">🤖</div>
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="suggestions" id="suggestions"></div>
+
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <button class="voice-btn" id="voiceBtnInput" title="Falar">🎤</button>
+                    <textarea 
+                        class="chat-input" 
+                        id="chatInput" 
+                        placeholder="Digite ou fale sua mensagem..."
+                        rows="1"
+                    ></textarea>
+                    <button class="send-btn" id="sendBtn">Enviar</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let nlp, math, Fuse;
+        try {
+            nlp = window.nlp;
+            math = window.math;
+            Fuse = window.Fuse;
+        } catch (e) {
+            console.error('Erro ao carregar bibliotecas:', e);
+        }
+
+        const defaultState = {
+            conversations: [],
+            currentConversation: null,
+            recognition: null,
+            isListening: false,
+            settings: {
+                voiceEnabled: false,
+                speakEnabled: true,
+                contextEnabled: true,
+                speechRate: 1.0,
+                speechPitch: 1.0,
+                selectedVoice: null
+            },
+            context: {
+                userName: null,
+                topics: [],
+                preferences: {},
+                reminders: [],
+                conversationDepth: 0,
+                exchangeRates: {} 
+            },
+            reminderIdCounter: 0
+        };
+
+        let state = JSON.parse(JSON.stringify(defaultState)); 
+
+        // --- IndexedDB Configuration and Helpers ---
+        const DB_NAME = 'ChatPeppeDB';
+        const DB_VERSION = 2;
+        const STORE_NAME = 'chatState';
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) {
+                    reject("IndexedDB não suportado neste navegador.");
+                    return;
+                }
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+
+                request.onsuccess = (event) => {
+                    resolve(event.target.result);
+                };
+
+                request.onerror = (event) => {
+                    console.error("IndexedDB error:", event.target.errorCode);
+                    reject("Erro ao abrir IndexedDB");
+                };
+            });
+        }
+
+        async function saveState() {
+            try {
+                const db = await openDB();
+                const transaction = db.transaction([STORE_NAME], 'readwrite');
+                const store = transaction.objectStore(STORE_NAME);
+                
+                // Prepare state for saving (convert Dates to strings, remove timers)
+                const serializableState = JSON.parse(JSON.stringify(state));
+                serializableState.context.reminders = serializableState.context.reminders.map(r => {
+                    const { timerId, time, ...rest } = r;
+                    return { ...rest, time: time instanceof Date ? time.toISOString() : time };
+                });
+                
+                // Clear recognition object as it's not serializable
+                serializableState.recognition = null;
+                
+                const request = store.put({ id: 1, data: serializableState });
+
+                await new Promise((resolve, reject) => {
+                    request.onsuccess = () => resolve();
+                    request.onerror = (event) => reject(event.target.error);
+                });
+            } catch (error) {
+                console.error("Erro ao salvar estado:", error);
+            }
+        }
+
+        async function loadState() {
+            try {
+                const db = await openDB();
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const request = store.get(1);
+
+                return new Promise((resolve) => {
+                    request.onsuccess = (event) => {
+                        resolve(event.target.result ? event.target.result.data : null);
+                    };
+                    request.onerror = () => resolve(null);
+                });
+            } catch (error) {
+                console.error("Erro ao carregar estado:", error);
+                return null;
+            }
+        }
+        
+        // --- Core Application Logic ---
+
+        const knowledgeBase = [
+            { query: "html", response: "HTML é a linguagem de marcação padrão para criar páginas web.", tags: ["web", "programação"] },
+            { query: "css", response: "CSS é usado para estilizar páginas web, controlando cores, fontes e layouts.", tags: ["web", "design"] },
+            { query: "javascript", response: "JavaScript é uma linguagem de programação que torna páginas web interativas.", tags: ["programação", "web"] },
+            { query: "python", response: "Python é uma linguagem versátil, conhecida por sua sintaxe clara e uso em IA.", tags: ["programação"] },
+            { query: "inteligência artificial", response: "IA é a simulação de processos cognitivos humanos por máquinas.", tags: ["ia", "tecnologia"] }
+        ];
+
+        const jokes = [
+            "Todas as frutas foram passar as férias na montanha, menos o mamão. Porque o mamão foi papaia!",
+            "Qual é a galinha que cai no chão e surta? A galinha cai i pira",
+            "Por que o menino estava falando ao telefone deitado? Para não cair a ligação",
+            "Que raça de cachorro pula mais alto que um prédio? Qualquer uma, ué. Prédio não pula.",
+            "Um barco com três homens virou, porém, só dois molharam o cabelo, por quê?Um deles é careca!"
+        ];
+
+        const facts = [
+            "O cérebro humano tem cerca de 86 bilhões de neurônios!",
+            "A primeira linguagem de programação foi o Fortran, criada em 1957.",
+            "O mel nunca estraga. Mel de 3000 anos ainda é comestível!",
+            "Polvos têm três corações e sangue azul!",
+            "Existem mais combinações em um baralho do que átomos na Terra."
+        ];
+
+        let fuse;
+        if (Fuse) {
+            fuse = new Fuse(knowledgeBase, { 
+                keys: ['query', 'tags'], 
+                threshold: 0.3
+            });
+        }
+
+        const elements = {
+            messagesContainer: document.getElementById('messagesContainer'),
+            welcomeScreen: document.getElementById('welcomeScreen'),
+            chatInput: document.getElementById('chatInput'),
+            sendBtn: document.getElementById('sendBtn'),
+            typingIndicator: document.getElementById('typingIndicator'),
+            suggestionsContainer: document.getElementById('suggestions'),
+            chatHistory: document.getElementById('chatHistory'),
+            newChatBtn: document.getElementById('newChatBtn'),
+            clearBtn: document.getElementById('clearBtn'),
+            menuBtn: document.getElementById('menuBtn'),
+            sidebar: document.getElementById('sidebar'),
+            voiceBtn: document.getElementById('voiceBtn'),
+            voiceBtnInput: document.getElementById('voiceBtnInput'),
+            voiceToggle: document.getElementById('voiceToggle'),
+            speakToggle: document.getElementById('speakToggle'),
+            contextToggle: document.getElementById('contextToggle'),
+            speechRateRange: document.getElementById('speechRateRange'),
+            speechPitchRange: document.getElementById('speechPitchRange'),
+            rateValue: document.getElementById('rateValue'),
+            pitchValue: document.getElementById('pitchValue'),
+            voiceSelect: document.getElementById('voiceSelect')
+        };
+
+        async function initChat() {
+            const loadedData = await loadState();
+            if (loadedData) {
+                // Merge loaded state over default state, ensuring deep merge for objects
+                state = Object.assign(state, loadedData);
+                state.settings = Object.assign(defaultState.settings, loadedData.settings);
+                state.context = Object.assign(defaultState.context, loadedData.context);
+                
+                // Temporary store reminders for re-scheduling (as they contain Date objects)
+                state.loadedReminders = state.context.reminders;
+                state.context.reminders = []; // Reset current reminders list
+            }
+
+            // Apply loaded settings to UI
+            elements.voiceToggle.classList.toggle('active', state.settings.voiceEnabled);
+            elements.speakToggle.classList.toggle('active', state.settings.speakEnabled);
+            elements.contextToggle.classList.toggle('active', state.settings.contextEnabled);
+            elements.speechRateRange.value = state.settings.speechRate;
+            elements.pitchValue.textContent = state.settings.speechRate;
+            elements.speechPitchRange.value = state.settings.speechPitch;
+            elements.pitchValue.textContent = state.settings.speechPitch;
+
+            loadSuggestions();
+            loadVoices();
+            
+            elements.sendBtn.addEventListener('click', sendMessage);
+            elements.chatInput.addEventListener('keydown', handleKeyPress);
+            elements.newChatBtn.addEventListener('click', startNewConversation);
+            elements.clearBtn.addEventListener('click', clearCurrentChat);
+            elements.menuBtn.addEventListener('click', toggleSidebar);
+            elements.voiceBtn.addEventListener('click', toggleVoice);
+            elements.voiceBtnInput.addEventListener('click', toggleVoice);
+            elements.chatInput.addEventListener('input', autoResize);
+
+            elements.voiceToggle.addEventListener('click', () => toggleSetting('voiceEnabled'));
+            elements.speakToggle.addEventListener('click', () => toggleSetting('speakEnabled'));
+            elements.contextToggle.addEventListener('click', () => toggleSetting('contextEnabled'));
+            
+            elements.speechRateRange.addEventListener('input', () => updateVoiceSetting('speechRate'));
+            elements.speechPitchRange.addEventListener('input', () => updateVoiceSetting('speechPitch'));
+            
+            elements.voiceSelect.addEventListener('change', (e) => {
+                const voices = speechSynthesis.getVoices();
+                state.settings.selectedVoice = voices.find(v => v.name === e.target.value);
+                saveState(); // Save setting change
+            });
+
+            initializeSpeechRecognition();
+            
+            if (state.currentConversation) {
+                switchConversation(state.currentConversation.id, true); // Load the active conversation
+                reScheduleReminders();
+            } else {
+                startNewConversation();
+                setTimeout(() => greetUser(), 800);
+            }
+        }
+
+        function reScheduleReminders() {
+            const now = new Date();
+            
+            // Clear any existing timers from the default state or previous loads
+            state.context.reminders.forEach(r => clearTimeout(r.timerId));
+            state.context.reminders = []; // Reset for population from loaded data
+
+            if (state.loadedReminders) {
+                state.loadedReminders.forEach(r => {
+                    r.time = new Date(r.time); // Ensure it's a Date object
+
+                    // --- Handle Past Recurring Reminders: Advance to the next occurrence ---
+                    while (r.time < now && r.recurrence) {
+                        if (r.recurrence === 'daily') {
+                            r.time.setDate(r.time.getDate() + 1);
+                        } else if (r.recurrence === 'weekly') {
+                            r.time.setDate(r.time.getDate() + 7);
+                        } else {
+                            // Non-recurring past reminders are discarded
+                            return;
+                        }
+                    }
+                    
+                    // If it's a non-recurring reminder that is already past, skip it
+                    if (r.time < now && r.recurrence === null) return;
+                    
+                    // Schedule the reminder
+                    const timeDiff = r.time.getTime() - now.getTime();
+                    r.timerId = setTimeout(() => triggerReminder(r.id, r.text), timeDiff);
+                    
+                    state.context.reminders.push(r);
+                    if (r.id > state.reminderIdCounter) {
+                        state.reminderIdCounter = r.id; // Ensure counter is correct
+                    }
+                });
+                delete state.loadedReminders; // Clean up the temporary loading property
+            }
+            updateChatHistory();
+            saveState();
+        }
+
+        function loadVoices() {
+            const voices = speechSynthesis.getVoices();
+            elements.voiceSelect.innerHTML = '<option value="">Padrão do Sistema</option>';
+            
+            voices.filter(v => v.lang.includes('pt')).forEach(voice => {
+                const option = document.createElement('option');
+                option.value = voice.name;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                elements.voiceSelect.appendChild(option);
+                
+                if (state.settings.selectedVoice && state.settings.selectedVoice.name === voice.name) {
+                    option.selected = true;
+                }
+            });
+        }
+
+        if ('speechSynthesis' in window) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        function toggleSetting(setting) {
+            state.settings[setting] = !state.settings[setting];
+            const toggle = setting === 'voiceEnabled' ? elements.voiceToggle : 
+                          setting === 'speakEnabled' ? elements.speakToggle : elements.contextToggle;
+            toggle.classList.toggle('active');
+            saveState(); // Save setting change
+        }
+
+        function updateVoiceSetting(setting) {
+            if (setting === 'speechRate') {
+                state.settings.speechRate = parseFloat(elements.speechRateRange.value);
+                elements.rateValue.textContent = elements.speechRateRange.value;
+            } else if (setting === 'speechPitch') {
+                state.settings.speechPitch = parseFloat(elements.speechPitchRange.value);
+                elements.pitchValue.textContent = elements.speechPitchRange.value;
+            }
+            saveState(); // Save setting change
+        }
+
+        function initializeSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+               state.recognition = new SpeechRecognition();
+                state.recognition.lang = 'pt-BR';
+                state.recognition.continuous = false;
+                state.recognition.interimResults = true;
+
+                state.recognition.onstart = () => {
+                    state.isListening = true;
+                    elements.voiceBtn.classList.add('active');
+                    elements.voiceBtnInput.classList.add('listening');
+                };
+
+                state.recognition.onresult = (event) => {
+                    const transcript = Array.from(event.results)
+                        .map(result => result[0].transcript)
+                        .join('');
+                    elements.chatInput.value = transcript;
+                    autoResize();
+
+                    if (event.results[0].isFinal) {
+                        sendMessage();
+                    }
+                };
+
+                state.recognition.onerror = (event) => {
+                    console.error('Erro de reconhecimento:', event.error);
+                    stopListening();
+                };
+
+                state.recognition.onend = () => {
+                    stopListening();
+                };
+            }
+        }
+
+        function toggleVoice() {
+            if (!state.recognition) {
+                displayMessage('Reconhecimento de voz não disponível neste navegador.', false, '⚠️');
+                return;
+            }
+
+            if (state.isListening) {
+                state.recognition.stop();
+            } else {
+                try {
+                    if ('speechSynthesis' in window) {
+                        speechSynthesis.cancel();
+                    }
+                    state.recognition.start();
+                } catch (e) {
+                    console.error('Erro ao iniciar voz:', e);
+                }
+            }
+        }
+
+        function stopListening() {
+            state.isListening = false;
+            elements.voiceBtn.classList.remove('active');
+            elements.voiceBtnInput.classList.remove('listening');
+        }
+
+        function autoResize() {
+            elements.chatInput.style.height = 'auto';
+            elements.chatInput.style.height = elements.chatInput.scrollHeight + 'px';
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function toggleSidebar() {
+            elements.sidebar.classList.toggle('open');
+        }
+
+        function loadSuggestions() {
+            const suggestions = [
+                "Que horas são?",
+                "Calcular 25 vezes 4",
+                "Lembre-me de reunião às 15h todo dia",
+                "Converter 50 dólares para reais",
+                "Previsão do tempo"
+            ];
+            
+            elements.suggestionsContainer.innerHTML = suggestions.map(s => 
+                `<div class="suggestion-chip" onclick="useSuggestion('${s}')">${s}</div>`
+            ).join('');
+        }
+
+        function useSuggestion(text) {
+            elements.chatInput.value = text;
+            elements.chatInput.focus();
+            sendMessage();
+        }
+
+        function startNewConversation() {
+            // Clear all existing timers when starting a new chat
+            state.context.reminders.forEach(r => clearTimeout(r.timerId));
+            
+            const conv = {
+                id: Date.now(),
+                title: 'Nova Conversa',
+                messages: [],
+                timestamp: new Date()
+            };
+            
+            state.conversations.push(conv);
+            state.currentConversation = conv;
+
+            // Maintain only the last 10 conversations in state for performance
+            if (state.conversations.length > 10) {
+                state.conversations.shift(); 
+            }
+
+            updateChatHistory();
+            clearMessages();
+            saveState();
+        }
+
+        function clearMessages() {
+            elements.welcomeScreen.style.display = 'none';
+            const messages = elements.messagesContainer.querySelectorAll('.message');
+            messages.forEach(m => m.remove());
+        }
+
+        function clearCurrentChat() {
+            if (confirm('Limpar esta conversa?')) {
+                state.currentConversation.messages = [];
+                clearMessages();
+                elements.welcomeScreen.style.display = 'flex';
+                saveState();
+            }
+        }
+
+        function updateChatHistory() {
+            if (!state.currentConversation) return;
+
+            elements.chatHistory.innerHTML = state.conversations.slice().reverse().map(conv => {
+                const isActive = conv.id === state.currentConversation.id;
+                // Add recurrence info if applicable
+                const recurringCount = state.context.reminders.filter(r => r.recurrence).length;
+                const recurringBadge = recurringCount > 0 ? ` + ${recurringCount} 🔁` : '';
+
+                return `
+                    <div class="history-item ${isActive ? 'active' : ''}" onclick="switchConversation(${conv.id})">
+                        <strong>${conv.title}</strong>
+                        <div style="font-size: 0.8em; color: var(--text-secondary); margin-top: 4px;">
+                            ${conv.messages.length} mensagens${isActive ? recurringBadge : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchConversation(id, isLoading = false) {
+            const conv = state.conversations.find(c => c.id === id);
+            if (conv) {
+                state.currentConversation = conv;
+                updateChatHistory();
+                clearMessages();
+                conv.messages.forEach(msg => {
+                    // Dates loaded from DB are ISO strings, convert them back for consistency if needed, but not necessary for display logic here
+                    displayMessage(msg.text, msg.isUser, msg.badge);
+                });
+                if (!isLoading) {
+                    saveState();
+                }
+            }
+        }
+
+        async function sendMessage() {
+            const text = elements.chatInput.value.trim();
+            if (!text) return;
+
+            elements.welcomeScreen.style.display = 'none';
+            elements.chatInput.value = '';
+            elements.chatInput.style.height = 'auto';
+            elements.sendBtn.disabled = true;
+
+            displayMessage(text, true);
+            state.currentConversation.messages.push({ text, isUser: true, timestamp: new Date() });
+
+            if (state.currentConversation.messages.length === 1) {
+                state.currentConversation.title = text.substring(0, 30) + (text.length > 30 ? '...' : '');
+                updateChatHistory();
+            }
+
+            elements.typingIndicator.classList.add('active');
+            await delay(800 + Math.random() * 700);
+
+            const response = await processCommand(text);
+            elements.typingIndicator.classList.remove('active');
+            
+            displayMessage(response.text, false, response.badge);
+            state.currentConversation.messages.push({ text: response.text, isUser: false, timestamp: new Date(), badge: response.badge });
+            
+            if (state.settings.speakEnabled && response.speak !== false) {
+                speak(response.text);
+            }
+
+            elements.sendBtn.disabled = false;
+            elements.chatInput.focus();
+
+            updateSuggestions(text);
+            saveState(); // Save state after sending a message and getting a response
+        }
+
+        function displayMessage(text, isUser, badge = null) {
+            const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message' + (isUser ? ' user' : '');
+            
+            let htmlContent = text;
+            if (!isUser && badge && (badge.includes('Lembretes') || badge.includes('Limpeza'))) {
+                htmlContent = createReminderListBox();
+            }
+
+            messageDiv.innerHTML = `
+                <div class="message-avatar ${isUser ? 'user-avatar' : 'ai-avatar'}">
+                    ${isUser ? '👤' : '🤖'}
+                </div>
+                <div class="message-content">
+                    <div class="message-header">
+                        <span class="message-author">${isUser ? 'Você' : 'Assistente'}</span>
+                        <span class="message-time">${time}</span>
+                    </div>
+                    <div class="message-text">${htmlContent}</div>
+                    ${badge && badge !== '📝 Lembretes' && badge !== '🗑️ Limpeza' ? `<div class="action-badge">${badge}</div>` : ''}
+                </div>
+            `;
+            
+            elements.messagesContainer.insertBefore(messageDiv, elements.typingIndicator);
+            elements.messagesContainer.scrollTop = elements.messagesContainer.scrollHeight;
+        }
+
+        function createReminderListBox() {
+            if (state.context.reminders.length === 0) {
+                return 'Você não tem lembretes ativos no momento.';
+            }
+
+            let html = '<div class="reminder-box"><h4>📝 Lembretes Agendados:</h4>';
+            state.context.reminders.sort((a, b) => a.time - b.time).forEach((r, i) => {
+                const dateTime = r.time.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+                const recurrenceText = r.recurrence === 'daily' ? '🔁 Diário' : r.recurrence === 'weekly' ? '🔁 Semanal' : '';
+                html += `
+                    <div class="reminder-item">
+                        <span><strong>${i + 1}.</strong> ${r.text}</span>
+                        <span class="reminder-date">⏰ ${dateTime} ${recurrenceText}</span>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            return html;
+        }
+
+        function scheduleReminder(text, time, recurrence = null) {
+            const now = new Date();
+            let timeDiff = time.getTime() - now.getTime();
+            let responseText;
+
+            // Handle past time for non-recurring reminders
+            if (timeDiff <= 0 && recurrence === null) {
+                time.setDate(time.getDate() + 1); // Schedule for the next day
+                timeDiff = time.getTime() - now.getTime();
+                
+                responseText = `Lembrete anotado: "<strong>${text}</strong>". O horário já passou, então agendei para <strong>amanhã às ${time.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</strong>.`;
+            } 
+            
+            // Handle past time for recurring reminders: advance to next occurrence
+            while (timeDiff <= 0 && recurrence !== null) {
+                if (recurrence === 'daily') {
+                    time.setDate(time.getDate() + 1);
+                } else if (recurrence === 'weekly') {
+                    time.setDate(time.getDate() + 7);
+                }
+                timeDiff = time.getTime() - now.getTime();
+            }
+
+            const reminderId = ++state.reminderIdCounter;
+            const timerId = setTimeout(() => triggerReminder(reminderId, text), timeDiff);
+            
+            const reminder = { 
+                id: reminderId, 
+                text, 
+                time, 
+                timerId,
+                recurrence
+            };
+            state.context.reminders.push(reminder);
+
+            // Generate response text if it wasn't a past non-recurring time
+            if (!responseText) {
+                const scheduledTime = time.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                const scheduledDate = time.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+                const recurrenceDisplay = recurrence ? ` (${recurrence === 'daily' ? 'Diário' : 'Semanal'})` : '';
+
+                responseText = `Lembrete anotado: "<strong>${text}</strong>". Agendado para <strong>${scheduledDate} às ${scheduledTime}</strong>${recurrenceDisplay}.`;
+            }
+            
+            saveState(); // Save state after scheduling
+            return { 
+                success: true, 
+                text: responseText, 
+                badge: `📝 Lembrete${recurrence ? ' Recorrente' : ''}`
+            };
+        }
+        
+        function triggerReminder(id, text) {
+            const reminderIndex = state.context.reminders.findIndex(r => r.id === id);
+            if (reminderIndex !== -1) {
+                const reminder = state.context.reminders[reminderIndex];
+
+                // 1. Alert the user
+                displayMessage(`⏰ <strong>ALERTA DE LEMBRETE:</strong> ${text}`, false, '🔔 Notificação');
+                speak(`Alerta! Lembrete: ${text}.`);
+                
+                // 2. Handle Recurrence or Removal
+                if (reminder.recurrence) {
+                    // Reschedule for the next occurrence
+                    let nextTime = new Date(reminder.time); // Clone current scheduled time
+                    if (reminder.recurrence === 'daily') {
+                        nextTime.setDate(nextTime.getDate() + 1);
+                    } else if (reminder.recurrence === 'weekly') {
+                        nextTime.setDate(nextTime.getDate() + 7);
+                    }
+                    
+                    // Update the reminder object in place
+                    reminder.time = nextTime;
+                    const timeDiff = nextTime.getTime() - new Date().getTime();
+                    reminder.timerId = setTimeout(() => triggerReminder(reminder.id, reminder.text), timeDiff);
+                    
+                    // Notify user about recurrence
+                    displayMessage(`Lembrete recorrente reagendado para ${reminder.time.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short'})}.`, false, '🔁 Recorrência');
+
+                } else {
+                    // Remove non-recurring reminder
+                    state.context.reminders.splice(reminderIndex, 1);
+                }
+                
+                saveState(); // Save state after trigger/reschedule/removal
+                updateChatHistory(); // Update history to reflect reminder status
+            }
+        }
+
+        async function processCommand(text) {
+            const lower = text.toLowerCase();
+            let response = { text: '', badge: null, speak: true };
+            
+            let entities = {};
+            let doc;
+            if (nlp) {
+                doc = nlp(text);
+                entities = {
+                    people: doc.people().out('array'),
+                    numbers: doc.numbers().out('array'),
+                    places: doc.places().out('array')
+                };
+            }
+
+            const userName = state.context.userName || '';
+            const now = new Date();
+
+            // 1. LEMBRETES AGENDADOS, RECORRENTES E NLP AVANÇADO
+            if (lower.match(/lembre-me|lembrete/)) {
+                let reminderText = text.replace(/lembre-me de|lembrete de|lembre|lembrete|para/gi, '').trim();
+                let time = null;
+                let recurrence = null;
+
+                // Check for Recurrence
+                if (lower.includes('todo dia') || lower.includes('todos os dias')) {
+                    recurrence = 'daily';
+                    reminderText = reminderText.replace(/todo dia|todos os dias/gi, '').trim();
+                } else if (lower.includes('toda semana') || lower.match(/toda\s+(segunda|terça|quarta|quinta|sexta|sábado|domingo)/)) {
+                    recurrence = 'weekly';
+                    reminderText = reminderText.replace(/toda\s+(semana|segunda|terça|quarta|quinta|sexta|sábado|domingo)/gi, '').trim();
+                }
+                
+                // 1.1. Parse simple relative time (em X minutos/horas)
+                if (lower.match(/em\s+(\d+)\s+(minutos?|horas?)/)) {
+                    const match = lower.match(/em\s+(\d+)\s+(minutos?|horas?)/);
+                    const value = parseInt(match[1]);
+                    const unit = match[2];
+                    let ms = 0;
+
+                    if (unit.startsWith('minuto')) ms = value * 60 * 1000;
+                    if (unit.startsWith('hora')) ms = value * 60 * 60 * 1000;
+
+                    if (ms > 0) {
+                        time = new Date(now.getTime() + ms);
+                        reminderText = reminderText.replace(new RegExp(match[0], 'gi'), '').trim();
+                    }
+                } 
+                
+                // 1.2. Parse specific time (às XX:XX)
+                else if (lower.match(/às\s+(\d{1,2}):?(\d{2})?/)) {
+                    const match = lower.match(/às\s+(\d{1,2}):?(\d{2})?/);
+                    const hour = parseInt(match[1]);
+                    const minute = match[2] ? parseInt(match[2]) : 0;
+                    
+                    time = new Date();
+                    time.setHours(hour, minute, 0, 0);
+                    
+                    reminderText = reminderText.replace(/às\s+\d{1,2}:?\d{0,2}/gi, '').trim();
+                    
+                    if (lower.includes('amanhã')) {
+                        time.setDate(time.getDate() + 1);
+                        reminderText = reminderText.replace(/amanhã/gi, '').trim();
+                    }
+                }
+                
+                // 1.3. Advanced NLP Date/Time Parsing (e.g., "próxima sexta-feira")
+                if (!time && nlp) {
+                    const dates = doc.dates().json();
+                    if (dates.length > 0 && dates[0].dates && dates[0].dates.start) {
+                        const parsedDate = new Date(dates[0].dates.start);
+                        if (!isNaN(parsedDate.getTime())) {
+                            time = parsedDate;
+                            // Clean reminder text based on the detected date phrase
+                            let datePhrase = dates[0].text;
+                            reminderText = reminderText.replace(new RegExp(datePhrase, 'gi'), '').trim();
+                        }
+                    }
+                }
+                
+                if (time && reminderText) {
+                    return scheduleReminder(reminderText, time, recurrence);
+                } else if (reminderText) {
+                    response.text = `Lembrete anotado sem horário: "<strong>${reminderText}</strong>". Para agendar, diga: "Lembre-me de ${reminderText} às 15h" ou "em 30 minutos" ou "próxima sexta-feira".`;
+                    response.badge = '📝 Anotação';
+                    return response;
+                }
+            }
+
+            // 2. VISUALIZAR LEMBRETES
+            if (lower.match(/meus lembretes|mostrar lembretes|ver lembretes/)) {
+                response.text = 'Aqui estão seus lembretes agendados.';
+                response.badge = '📝 Lembretes';
+                return response;
+            }
+
+            if (lower.match(/limpar (todos os )?lembretes|remover (todos os )?lembretes/)) {
+                state.context.reminders.forEach(r => clearTimeout(r.timerId));
+                state.context.reminders = [];
+                response.text = 'Todos os seus lembretes foram removidos.';
+                response.badge = '🗑️ Limpeza';
+                saveState(); // Save state after clearing reminders
+                return response;
+            }
+
+            // 3. SIMULAÇÃO: PREVISÃO DO TEMPO
+            // ... (Rest of the logic is the same)
+            if (lower.match(/previsão do tempo|clima|temperatura/)) {
+                const location = entities.places?.length > 0 ? entities.places[0] : 'São Paulo';
+                const temp = (20 + Math.floor(Math.random() * 10));
+                const conditions = ['ensolarado', 'parcialmente nublado', 'chuva leve', 'nublado'];
+                const condition = conditions[Math.floor(Math.random() * conditions.length)];
+                
+                response.text = `<strong>Simulação:</strong> Previsão do tempo em <strong>${location}</strong> é de <strong>${temp}°C</strong> e <strong>${condition}</strong>.<br><br><div class="simulation-warning">⚠️ <strong>Atenção:</strong> Esta é uma SIMULAÇÃO com dados aleatórios. Para informações reais, consulte um serviço meteorológico oficial.</div>`;
+                response.badge = '☁️ Clima (Simulado)';
+                return response;
+            }
+
+            // 4. SIMULAÇÃO: CONVERSÃO DE MOEDAS
+            if (lower.match(/converter\s+(\d+\.?\d*)\s*(dólar|dólares|real|reais|euro|euros)\s+para\s+(dólar|dólares|real|reais|euro|euros)/)) {
+                const match = lower.match(/converter\s+(\d+\.?\d*)\s*(dólar|dólares|real|reais|euro|euros)\s+para\s+(dólar|dólares|real|reais|euro|euros)/);
+                const value = parseFloat(match[1]);
+                const from = match[2].replace(/es$/, '').replace(/s$/, '');
+                const to = match[3].replace(/es$/, '').replace(/s$/, '');
+
+                const rates = state.context.exchangeRates.custom || {
+                    'dólar': 5.20,
+                    'euro': 5.60,
+                    'real': 1.0
+                };
+                
+                if (from === to) {
+                    response.text = `Converter ${value} ${from}${value > 1 ? 's' : ''} para ${to}${value > 1 ? 's' : ''} resulta no mesmo valor: <strong>${value}</strong>.`;
+                } else {
+                    let result;
+                    if (from === 'real') {
+                        result = value / rates[to];
+                    } else if (to === 'real') {
+                        result = value * rates[from];
+                    } else {
+                        result = (value * rates[from]) / rates[to];
+                    }
+
+                    response.text = `<strong>Simulação:</strong> ${value} ${from.toUpperCase()}${value !== 1 ? 'S' : ''} = <strong>${result.toFixed(2)} ${to.toUpperCase()}${result !== 1 ? 'S' : ''}</strong><br><br><div class="simulation-warning">⚠️ <strong>Atenção:</strong> Taxa simulada (1 USD = R$ ${rates['dólar']}, 1 EUR = R$ ${rates['euro']}). Para cálculo preciso, diga: "A taxa do dólar é 5.35" e depois peça a conversão novamente.</div>`;
+                    response.badge = '💱 Câmbio (Simulado)';
+                    return response;
+                }
+                return response;
+            }
+
+            // 5. ATUALIZAR TAXA DE CÂMBIO
+            if (lower.match(/a taxa do (dólar|euro) é (\d+\.?\d*)/)) {
+                const match = lower.match(/a taxa do (dólar|euro) é (\d+\.?\d*)/);
+                const currency = match[1];
+                const rate = parseFloat(match[2]);
+                
+                if (!state.context.exchangeRates.custom) {
+                    state.context.exchangeRates.custom = {
+                        'dólar': 5.20,
+                        'euro': 5.60,
+                        'real': 1.0
+                    };
+                }
+                
+                state.context.exchangeRates.custom[currency] = rate;
+                response.text = `Taxa atualizada! Agora estou usando <strong>1 ${currency.toUpperCase()} = R$ ${rate}</strong> para conversões. Experimente: "Converter 100 ${currency}s para reais".`;
+                response.badge = '💱 Taxa Atualizada';
+                saveState(); // Save state after updating exchange rate
+                return response;
+            }
+
+            // 6. NOME DO USUÁRIO
+            if ((lower.includes('meu nome é') || lower.includes('me chamo')) && entities.people?.length > 0) {
+                state.context.userName = entities.people[0];
+                response.text = `Prazer em conhecê-lo, <strong>${state.context.userName}</strong>! Vou me lembrar do seu nome.`;
+                saveState(); // Save state after learning user name
+                return response;
+            }
+            
+            // 7. HORA E DATA
+            if (lower.match(/que horas|qual hora|horas são/)) {
+                const hours = now.getHours();
+                const minutes = now.getMinutes().toString().padStart(2, '0');
+                response.text = `Agora são <strong>${hours}:${minutes}</strong>.`;
+                response.badge = '⏰ Horário';
+                return response;
+            }
+
+            if (lower.match(/que dia|qual data|data de hoje/)) {
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                response.text = `Hoje é <strong>${now.toLocaleDateString('pt-BR', options)}</strong>.`;
+                response.badge = '📅 Data';
+                return response;
+            }
+
+            // 8. NAVEGAÇÃO WEB
+            if (lower.includes('abrir google')) {
+                window.open('https://www.google.com', '_blank');
+                response.text = 'Abrindo o Google para você...';
+                response.badge = '🌐 Navegação';
+                return response;
+            }
+
+            if (lower.includes('abrir youtube')) {
+                window.open('https://youtu.be/eAIivxKZYZw?list=RDeAIivxKZYZw&t=58', '_blank');
+                response.text = 'Abrindo o YouTube...';
+                response.badge = '🌐 Navegação';
+                return response;
+            }
+
+            if (lower.match(/pesquisar|buscar/)) {
+                let searchTerm = text.replace(/pesquisar|buscar|por|sobre/gi, '').trim();
+                if (searchTerm) {
+                    window.open(`https://www.google.com/search?q=${encodeURIComponent(searchTerm)}`, '_blank');
+                    response.text = `Buscando: "<strong>${searchTerm}</strong>" no Google.`;
+                    response.badge = '🔍 Busca';
+                    return response;
+                }
+            }
+
+            if (lower.match(/notícias|notícia/)) {
+                let topic = text.replace(/notícias sobre|notícia de|sobre|de/gi, '').trim();
+                window.open(`https://news.google.com/search?q=${encodeURIComponent(topic)}&hl=pt-BR`, '_blank');
+                response.text = `Buscando notícias sobre: <strong>${topic}</strong>`;
+                response.badge = '📰 Notícias';
+                return response;
+            }
+
+            // 9. CÁLCULOS
+            if ((lower.match(/calcular|quanto é|quanto da/) || text.match(/\d+[\+\-\*\/×÷]\d+/)) && math) {
+                try {
+                    let expr = text.replace(/calcular|quanto é|quanto da/gi, '').trim();
+                    expr = expr.replace(/vezes|multiplicado por/gi, '*')
+                               .replace(/dividido por/gi, '/')
+                               .replace(/mais/gi, '+')
+                               .replace(/menos/gi, '-')
+                               .replace(/×/gi, '*')
+                               .replace(/÷/gi, '/');
+                    
+                    const result = math.evaluate(expr);
+                    response.text = `O resultado é <strong>${result}</strong>.`;
+                    response.badge = '🧮 Cálculo';
+                    return response;
+                } catch (e) {
+                    response.text = 'Não consegui calcular. Tente: "calcular 25 vezes 4" ou "152 + 48".';
+                    return response;
+                }
+            }
+
+            if (lower.match(/raiz quadrada/) && entities.numbers?.length > 0) {
+                const num = parseFloat(entities.numbers[0]);
+                if (!isNaN(num)) {
+                    response.text = `A raiz quadrada de ${num} é <strong>${Math.sqrt(num).toFixed(2)}</strong>.`;
+                    response.badge = '🧮 Matemática';
+                    return response;
+                }
+            }
+
+            // 10. CONVERSÃO DE TEMPERATURA
+            if (lower.match(/converter.*celsius.*fahrenheit|converter.*fahrenheit.*celsius/) && entities.numbers?.length > 0) {
+                const num = parseFloat(entities.numbers[0]);
+                if (!isNaN(num)) {
+                    if (lower.includes('celsius') && lower.includes('fahrenheit')) {
+                        const result = (num * 9/5) + 32;
+                        response.text = `${num}°C = <strong>${result.toFixed(1)}°F</strong>.`;
+                        response.badge = '🌡️ Conversão';
+                        return response;
+                    } else if (lower.includes('fahrenheit') && lower.includes('celsius')) {
+                        const result = (num - 32) * 5/9;
+                        response.text = `${num}°F = <strong>${result.toFixed(1)}°C</strong>.`;
+                        response.badge = '🌡️ Conversão';
+                        return response;
+                    }
+                }
+            }
+
+            // 11. TIMER
+            if (lower.match(/timer|cronômetro/) && entities.numbers?.length > 0) {
+                const minutes = parseInt(entities.numbers[0]);
+                if (minutes > 0) {
+                    setTimeout(() => {
+                        displayMessage(`⏰ Timer de <strong>${minutes} minuto${minutes > 1 ? 's' : ''}</strong> finalizado!`, false, '⏰ Alerta');
+                        speak(`Timer de ${minutes} minuto${minutes > 1 ? 's' : ''} acabou!`);
+                    }, minutes * 60 * 1000);
+                    response.text = `Timer configurado para <strong>${minutes} minuto${minutes > 1 ? 's' : ''}</strong>.`;
+                    response.badge = '⏰ Timer';
+                    return response;
+                }
+            }
+
+            // 12. ENTRETENIMENTO
+            if (lower.match(/piada|me faça rir|conte piada/)) {
+                response.text = jokes[Math.floor(Math.random() * jokes.length)];
+                response.badge = '😄 Piada';
+                return response;
+            }
+
+            if (lower.match(/curiosidade|fato interessante|algo interessante/)) {
+                response.text = facts[Math.floor(Math.random() * facts.length)];
+                response.badge = '💡 Curiosidade';
+                return response;
+            }
+
+            if (lower.match(/motivação|me motive|inspire/)) {
+                const motivational = [
+                    `${userName ? userName + ', ' : ''}cada dia é uma nova oportunidade de crescer!`,
+                    'Você é capaz de muito mais do que imagina. Continue!',
+                    'Os desafios de hoje são as conquistas de amanhã!',
+                    'Acredite no seu potencial. Você está no caminho certo!'
+                ];
+                response.text = motivational[Math.floor(Math.random() * motivational.length)];
+                response.badge = '⭐ Motivação';
+                return response;
+            }
+
+            // 13. SAUDAÇÕES
+            if (lower.match(/olá|oi|hey|e aí|bom dia|boa tarde|boa noite/)) {
+                const hour = now.getHours();
+                let greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+                response.text = userName ? `${greeting}, <strong>${userName}</strong>! Como posso ajudar?` : `${greeting}! Como posso ajudá-lo?`;
+                return response;
+            }
+
+            if (lower.match(/como você está|tudo bem|como vai/)) {
+                response.text = 'Estou ótimo e pronto para ajudar! E você, como está?';
+                return response;
+            }
+
+            if (lower.match(/obrigad[oa]|valeu|thanks/)) {
+                response.text = userName ? `Por nada, <strong>${userName}</strong>! Sempre à disposição.` : 'De nada! Fico feliz em ajudar.';
+                return response;
+            }
+
+            // 14. BASE DE CONHECIMENTO
+            if (lower.match(/o que é|explique|defina/)) {
+                let topic = text.replace(/o que é|explique|defina|me fale sobre|sobre/gi, '').trim();
+                if (fuse && topic) {
+                    const results = fuse.search(topic);
+                    if (results.length > 0 && results[0].score < 0.5) {
+                        response.text = results[0].item.response;
+                        response.badge = '📚 Conhecimento';
+                        return response;
+                    }
+                }
+            }
+
+            if (lower.match(/ajuda|help|comandos|o que você faz/)) {
+                response.text = 'Posso ajudar com:<br>• Perguntas e informações<br>• Cálculos matemáticos<br>• Abrir sites e fazer buscas<br>• <strong>Lembretes agendados, incluindo recorrentes</strong> (ex: "Lembre-me de X às 15h todo dia")<br>• Conversão de moedas e temperatura<br>• Piadas e curiosidades<br>• E muito mais!';
+                response.badge = '❓ Ajuda';
+                return response;
+            }
+
+            // 15. RESPOSTA PADRÃO
+            response.text = `Entendi que você mencionou "${text}". Posso ajudar com cálculos, buscas, lembretes agendados (agora com recorrência e datas complexas!), conversões ou informações. O que você gostaria de fazer?`;
+            return response;
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window && state.settings.speakEnabled) {
+                speechSynthesis.cancel();
+                
+                const cleanText = text.replace(/<[^>]*>/g, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/\n/g, '. ');
+
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'pt-BR';
+                utterance.rate = state.settings.speechRate;
+                utterance.pitch = state.settings.speechPitch;
+                utterance.volume = 1.0;
+                
+                if (state.settings.selectedVoice) {
+                    utterance.voice = state.settings.selectedVoice;
+                } else {
+                    const voices = speechSynthesis.getVoices();
+                    const ptVoice = voices.find(v => v.lang.includes('pt-BR') || v.lang.includes('pt'));
+                    if (ptVoice) utterance.voice = ptVoice;
+                }
+                
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        function updateSuggestions(lastMessage) {
+            const lower = lastMessage.toLowerCase();
+            let newSuggestions = [];
+
+            if (lower.match(/calcul|matemática|conversão/)) {
+                newSuggestions = [
+                    "Calcular raiz quadrada de 144",
+                    "Converter 30 celsius para fahrenheit",
+                    "Quanto é 15% de 200"
+                ];
+            } else if (lower.match(/tempo|clima|câmbio|moeda/)) {
+                newSuggestions = [
+                    "Previsão do tempo em Brasília",
+                    "A taxa do dólar é 5.35",
+                    "Converter 20 euros para reais"
+                ];
+            } else if (lower.match(/lembrete|tarefa/)) {
+                newSuggestions = [
+                    "Lembre-me de fazer exercício em 1 hora todo dia",
+                    "Lembre-me de ligar pro chefe na próxima terça às 16:00",
+                    "Mostrar meus lembretes"
+                ];
+            } else {
+                newSuggestions = [
+                    "Me conte uma piada",
+                    "Dê uma curiosidade",
+                    "Me motive",
+                    "Que horas são?"
+                ];
+            }
+
+            elements.suggestionsContainer.innerHTML = newSuggestions.map(s => 
+                `<div class="suggestion-chip" onclick="useSuggestion('${s}')">${s}</div>`
+            ).join('');
+        }
+
+        function greetUser() {
+            const hour = new Date().getHours();
+            let greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+            displayMessage(
+                `${greeting}! Sou seu assistente inteligente completo. Posso:<br>
+                • Agendar <strong>lembretes com hora, data complexa e recorrência</strong> (ex: "Lembre-me de reunião às 15h toda semana")<br>
+                • Fazer <strong>cálculos e conversões</strong><br>
+                • Simular <strong>previsão do tempo e câmbio</strong> (com transparência sobre dados simulados)<br>
+                • <strong>Navegar</strong> pela web e fazer buscas<br>
+                • Responder com <strong>voz ajustável</strong><br><br>
+                Experimente me falar algo!`,
+                false,
+                '👋 Bem-vindo'
+            );
+        }
+
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        initChat();
+    </script>
+</body>
+</html>
